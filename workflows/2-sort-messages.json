@@ -1,0 +1,553 @@
+{
+  "id": "sortMsgs",
+  "name": "2 Sort support messages",
+  "nodes": [
+    {
+      "id": "support-message",
+      "name": "Support message",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "support-message",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "support-message"
+    },
+    {
+      "id": "claim-the-message",
+      "name": "Claim the message",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO handled_messages (message_id)\nVALUES ($1)\nON CONFLICT (message_id) DO NOTHING\nRETURNING message_id;",
+        "options": {
+          "queryReplacement": "={{ [$json.body.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "db",
+          "name": "Your database"
+        }
+      }
+    },
+    {
+      "id": "tell-the-sender-we-have-it",
+      "name": "Tell the sender we have it",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "first-time-seen-",
+      "name": "First time seen?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "a",
+              "leftValue": "={{ $json.message_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "message",
+      "name": "Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "i",
+              "name": "id",
+              "value": "={{ $('Support message').item.json.body.id }}",
+              "type": "string"
+            },
+            {
+              "id": "m",
+              "name": "message",
+              "value": "={{ $('Support message').item.json.body.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "check-one-message",
+      "name": "Check one message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "checkOne"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "valid-and-not-urgent-",
+      "name": "Valid and not urgent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "a",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b",
+              "leftValue": "={{ $json.urgent }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "your-queue",
+      "name": "Your queue",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1250,
+        -120
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "waiting-for-a-person",
+      "name": "Waiting for a person",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1200,
+        120
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE handled_messages SET state = 'waiting', updated_at = now()\nWHERE message_id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$json.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "db",
+          "name": "Your database"
+        }
+      }
+    },
+    {
+      "id": "card",
+      "name": "Card",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1350,
+        120
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return { json: $('Check one message').item.json };"
+      }
+    },
+    {
+      "id": "ask-a-person",
+      "name": "Ask a person",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1500,
+        120
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendAndWait",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_CHANNEL_ID"
+        },
+        "message": "=*Message {{ $json.id }}*\n{{ $json.message }}\n\n*Suggested:* {{ $json.category ?? 'nothing' }}, urgent: {{ $json.urgent ?? 'unknown' }}\n*Problems:* {{ $json.problems.join(', ') || 'none' }}\n*Model said:* {{ JSON.stringify($json.modelOutput) }}\n*Prompt:* {{ $json.promptVersion }}, *model:* {{ $json.model }}, *run:* {{ $json.execution }}",
+        "responseType": "approval",
+        "captureResponder": true,
+        "approvers": [
+          "U_FIRST_APPROVER"
+        ],
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 1,
+              "resumeUnit": "days"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "slack",
+          "name": "Your Slack"
+        }
+      }
+    },
+    {
+      "id": "did-someone-answer-",
+      "name": "Did someone answer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1700,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "a",
+              "leftValue": "={{ $json.data?.approved !== undefined }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "done",
+      "name": "Done",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1950,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE handled_messages SET state = 'done', updated_at = now()\nWHERE message_id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$('Message').item.json.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "db",
+          "name": "Your database"
+        }
+      }
+    },
+    {
+      "id": "nobody-answered",
+      "name": "Nobody answered",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1950,
+        220
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE handled_messages SET state = 'no_answer', updated_at = now()\nWHERE message_id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$('Message').item.json.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "db",
+          "name": "Your database"
+        }
+      }
+    },
+    {
+      "id": "could-not-ask",
+      "name": "Could not ask",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1950,
+        400
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE handled_messages SET state = 'not_asked', updated_at = now()\nWHERE message_id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$('Message').item.json.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "db",
+          "name": "Your database"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Support message": {
+      "main": [
+        [
+          {
+            "node": "Claim the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim the message": {
+      "main": [
+        [
+          {
+            "node": "Tell the sender we have it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the sender we have it": {
+      "main": [
+        [
+          {
+            "node": "First time seen?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First time seen?": {
+      "main": [
+        [
+          {
+            "node": "Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Message": {
+      "main": [
+        [
+          {
+            "node": "Check one message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check one message": {
+      "main": [
+        [
+          {
+            "node": "Valid and not urgent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid and not urgent?": {
+      "main": [
+        [
+          {
+            "node": "Your queue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Waiting for a person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Your queue": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waiting for a person": {
+      "main": [
+        [
+          {
+            "node": "Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Card": {
+      "main": [
+        [
+          {
+            "node": "Ask a person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask a person": {
+      "main": [
+        [
+          {
+            "node": "Did someone answer?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Could not ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Did someone answer?": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nobody answered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

@@ -1,0 +1,194 @@
+{
+  "id": "regress",
+  "name": "3 Regression test",
+  "nodes": [
+    {
+      "id": "run-the-test",
+      "name": "Run the test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "test-set",
+      "name": "Test set",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Made-up messages with the answer a person would give. Add your own.\nconst set = [\n  {\n    \"id\": \"t01\",\n    \"message\": \"I was charged twice for order 1042. Can you refund one of them?\",\n    \"category\": \"billing\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t02\",\n    \"message\": \"Please send me an invoice with our company name on it.\",\n    \"category\": \"billing\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t03\",\n    \"message\": \"The discount code worked, but the full price was taken from my card.\",\n    \"category\": \"billing\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t04\",\n    \"message\": \"When will the refund for my returned shoes arrive?\",\n    \"category\": \"billing\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t05\",\n    \"message\": \"Can I pay by bank transfer instead of by card?\",\n    \"category\": \"billing\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t06\",\n    \"message\": \"My invoice shows the wrong tax rate.\",\n    \"category\": \"billing\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t07\",\n    \"message\": \"Your checkout refuses every card. We have 40 orders to pay for today.\",\n    \"category\": \"billing\",\n    \"urgent\": true\n  },\n  {\n    \"id\": \"t08\",\n    \"message\": \"I cancelled last month but there is a new charge on my card.\",\n    \"category\": \"billing\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t09\",\n    \"message\": \"The size filter on the shoes page does nothing when I tap it.\",\n    \"category\": \"bug\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t10\",\n    \"message\": \"The photos on the product page are cut off on my phone.\",\n    \"category\": \"bug\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t11\",\n    \"message\": \"Your site shows a blank page when I open my wish list.\",\n    \"category\": \"bug\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t12\",\n    \"message\": \"The checkout button gives an error for everyone in our office. Nobody can buy.\",\n    \"category\": \"bug\",\n    \"urgent\": true\n  },\n  {\n    \"id\": \"t13\",\n    \"message\": \"The search shows products that are sold out.\",\n    \"category\": \"bug\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t14\",\n    \"message\": \"The whole shop is down. I only see error 500.\",\n    \"category\": \"bug\",\n    \"urgent\": true\n  },\n  {\n    \"id\": \"t15\",\n    \"message\": \"The order confirmation mail has a broken link.\",\n    \"category\": \"bug\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t16\",\n    \"message\": \"The page jumps to the top each time I add something to the cart.\",\n    \"category\": \"bug\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t17\",\n    \"message\": \"How do I change the email address on my profile?\",\n    \"category\": \"account\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t18\",\n    \"message\": \"Please delete my profile and my data.\",\n    \"category\": \"account\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t19\",\n    \"message\": \"I can't log in and the password mail never comes. I need my order today.\",\n    \"category\": \"account\",\n    \"urgent\": true\n  },\n  {\n    \"id\": \"t20\",\n    \"message\": \"Can two people in my team use the same login?\",\n    \"category\": \"account\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t21\",\n    \"message\": \"I want to stop the newsletter.\",\n    \"category\": \"account\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t22\",\n    \"message\": \"My name is spelled wrong in my profile.\",\n    \"category\": \"account\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t23\",\n    \"message\": \"Somebody else changed my password and is ordering with my login.\",\n    \"category\": \"account\",\n    \"urgent\": true\n  },\n  {\n    \"id\": \"t24\",\n    \"message\": \"Can I see my old orders after I change my email address?\",\n    \"category\": \"account\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t25\",\n    \"message\": \"Do you ship to Norway?\",\n    \"category\": \"other\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t26\",\n    \"message\": \"Is the blue jacket coming back in medium?\",\n    \"category\": \"other\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t27\",\n    \"message\": \"Thank you, the parcel came a day early!\",\n    \"category\": \"other\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t28\",\n    \"message\": \"We are a shop in Leeds and would like to sell your bags.\",\n    \"category\": \"other\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t29\",\n    \"message\": \"Which of your two backpacks fits a 16 inch laptop?\",\n    \"category\": \"other\",\n    \"urgent\": false\n  },\n  {\n    \"id\": \"t30\",\n    \"message\": \"Are you open on New Year's Day?\",\n    \"category\": \"other\",\n    \"urgent\": false\n  }\n];\n\nreturn set.map((json) => ({ json }));"
+      }
+    },
+    {
+      "id": "check-one-message",
+      "name": "Check one message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "checkOne"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "compare",
+      "name": "Compare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const expected = new Map($('Test set').all().map((i) => [i.json.id, i.json]));\nconst wrong = [];\n\nfor (const { json } of $input.all()) {\n  const want = expected.get(json.id);\n  const got = json.valid ? json.category + (json.urgent ? ', urgent' : '') : 'to a person';\n  const should = want.category + (want.urgent ? ', urgent' : '');\n  if (got !== should) wrong.push({ id: json.id, message: want.message, should, got });\n}\n\nreturn [{ json: {\n  promptVersion: $input.first().json.promptVersion,\n  tested: $input.all().length,\n  right: $input.all().length - wrong.length,\n  wrong,\n} }];"
+      }
+    },
+    {
+      "id": "anything-wrong-",
+      "name": "Anything wrong?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "a",
+              "leftValue": "={{ $json.wrong.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "stop-here",
+      "name": "Stop here",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        -100
+      ],
+      "parameters": {
+        "errorMessage": "=Prompt {{ $json.promptVersion }}: {{ $json.right }} of {{ $json.tested }} right. Wrong: {{ $json.wrong.map((w) => w.id + ' (' + w.should + ' became ' + w.got + ')').join('; ') }}"
+      }
+    },
+    {
+      "id": "safe-to-use",
+      "name": "Safe to use",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        100
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Run the test": {
+      "main": [
+        [
+          {
+            "node": "Test set",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test set": {
+      "main": [
+        [
+          {
+            "node": "Check one message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check one message": {
+      "main": [
+        [
+          {
+            "node": "Compare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare": {
+      "main": [
+        [
+          {
+            "node": "Anything wrong?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything wrong?": {
+      "main": [
+        [
+          {
+            "node": "Stop here",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe to use",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

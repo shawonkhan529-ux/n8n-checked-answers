@@ -1,0 +1,203 @@
+{
+  "id": "checkOne",
+  "name": "1 Check one message",
+  "nodes": [
+    {
+      "id": "when-called",
+      "name": "When called",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "versions",
+      "name": "Versions",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "v",
+              "name": "promptVersion",
+              "value": "v1",
+              "type": "string"
+            },
+            {
+              "id": "m",
+              "name": "model",
+              "value": "gpt-5-mini",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "basic-llm-chain",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=You sort support messages for a small online shop.\n\ncategory: billing (payments, refunds, invoices), bug (something is broken), account (login, profile, access), other (everything else).\nurgent: true only if people cannot buy, pay or log in right now.\nsummary: one short sentence.\n\nMessage:\n{{ $json.message }}",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "openai-chat-model",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        220
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Versions').first().json.model }}"
+        },
+        "options": {
+          "maxRetries": 3
+        }
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "model",
+          "name": "Your model"
+        }
+      }
+    },
+    {
+      "id": "structured-output-parser",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        600,
+        220
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\n    \"category\",\n    \"urgent\",\n    \"summary\"\n  ],\n  \"properties\": {\n    \"category\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"billing\",\n        \"bug\",\n        \"account\",\n        \"other\"\n      ]\n    },\n    \"urgent\": {\n      \"type\": \"boolean\"\n    },\n    \"summary\": {\n      \"type\": \"string\",\n      \"minLength\": 1,\n      \"maxLength\": 200\n    }\n  }\n}"
+      }
+    },
+    {
+      "id": "check-the-values",
+      "name": "Check the values",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -100
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const allowed = ['billing', 'bug', 'account', 'other'];\nconst source = $('Versions').item.json;\nconst out = $json.output ?? {};\nconst summary = typeof out.summary === 'string' ? out.summary.trim() : '';\n\nconst problems = [];\nif (typeof out.category !== 'string' || !allowed.includes(out.category)) problems.push('unknown category');\nif (typeof out.urgent !== 'boolean') problems.push('urgent is not true/false');\nif (!summary || summary.length > 200) problems.push('bad summary');\n\nreturn {\n  json: {\n    id: source.id,\n    message: source.message,\n    category: out.category,\n    urgent: out.urgent,\n    summary,\n    modelOutput: out,\n    promptVersion: source.promptVersion,\n    model: source.model,\n    execution: $execution.id,\n    valid: problems.length === 0,\n    problems,\n  },\n};"
+      }
+    },
+    {
+      "id": "same-shape",
+      "name": "Same shape",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        220
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const source = $('Versions').item.json;\n\nreturn {\n  json: {\n    id: source.id,\n    message: source.message,\n    category: null,\n    urgent: null,\n    summary: '',\n    modelOutput: null,\n    promptVersion: source.promptVersion,\n    model: source.model,\n    execution: $execution.id,\n    valid: false,\n    problems: ['model call failed: ' + ($json.error ?? 'unknown error')],\n  },\n};"
+      }
+    }
+  ],
+  "connections": {
+    "When called": {
+      "main": [
+        [
+          {
+            "node": "Versions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Versions": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Check the values",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Same shape",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
