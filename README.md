@@ -78,4 +78,4 @@ Replace the 30 messages with real ones of your own, without names. Add every mes
 
 The idea of testing a prompt against past messages came from a comment by Youngchan Kim on [the article about this workflow](https://dev.to/sawon_akhonnisho_39cb825/how-to-check-an-ai-models-answer-in-n8n-before-you-use-it-4c62).
 
-Made by [Shawon](https://portfolio.sawon.tech), with help from AI. MIT license.
+Made by [Shawon](https://sawon.tech), with help from AI. MIT license.
